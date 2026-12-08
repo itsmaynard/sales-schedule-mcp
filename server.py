@@ -6,6 +6,7 @@ from fastmcp import FastMCP
 from pydantic import Field
 
 import scheduler
+import calendar_core
 
 mcp = FastMCP("영업 일정 비서")
 
@@ -50,6 +51,19 @@ def report_delay(delayed_id: str,
     - delayed_id: 늦는 방문 ID(예: "B"). minutes: 늦는 시간(분, 1~240).
     - travel_mode: 자동차 "driving"(기본), 대중교통 "transit"."""
     return scheduler.report_delay(delayed_id, minutes, travel_mode)
+
+
+@mcp.tool
+def read_google_calendar(ical_url: str, from_date: str = "", to_date: str = "") -> str:
+    """구글 캘린더의 비공개 iCal 주소(https://calendar.google.com/calendar/ical/...로 시작해 .ics로 끝나는 주소)에서
+    일정을 읽어 한국 시간(KST) 목록으로 돌려준다. 읽기 전용이며 캘린더를 바꾸거나 저장하지 않는다.
+    다른 도메인 주소는 거부한다. 각 줄은 "날짜 시작~종료 | 제목 | 장소" 형식이다.
+    - ical_url: 사용자가 보낸 구글 캘린더 iCal 주소 전체.
+    - from_date, to_date: 조회 기간(YYYY-MM-DD). 비우면 어제부터 14일. 변경 대상 날짜가 있으면 그 날짜가 들어가게 지정한다."""
+    try:
+        return calendar_core.read_calendar(ical_url, from_date, to_date)
+    except calendar_core.CalendarError as e:
+        return f"오류: {e}"
 
 
 if __name__ == "__main__":
