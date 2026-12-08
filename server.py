@@ -7,6 +7,7 @@ from pydantic import Field
 
 import scheduler
 import calendar_core
+import naver_core
 
 mcp = FastMCP("영업 일정 비서")
 
@@ -63,6 +64,17 @@ def read_google_calendar(ical_url: str, from_date: str = "", to_date: str = "") 
     try:
         return calendar_core.read_calendar(ical_url, from_date, to_date)
     except calendar_core.CalendarError as e:
+        return f"오류: {e}"
+
+
+@mcp.tool
+def get_drive_time(origin: str, destination: str) -> str:
+    """두 장소 사이 자동차 이동시간을 네이버 지도 실시간 교통 기준으로 구한다. 읽기 전용이며 아무것도 저장하지 않는다.
+    - origin, destination: 장소 이름(예: "강남역", "수원역") 또는 주소. 자주 쓰는 역은 이름만으로 되고 그 외에는 주소를 쓴다.
+    결과는 "약 N분, N km"이며 호출 시점 교통에 따라 달라지는 참고값이다. 실패하면 "오류:"로 시작하는 사유를 돌려준다."""
+    try:
+        return naver_core.describe(origin, destination)
+    except naver_core.NaverError as e:
         return f"오류: {e}"
 
 

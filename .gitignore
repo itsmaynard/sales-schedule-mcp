@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+.env
+.naver_keys
+.naver_keys.txt
