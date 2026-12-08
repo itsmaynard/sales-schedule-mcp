@@ -74,7 +74,7 @@ def _unescape(v: str) -> str:
 def _parse_dt(params: str, value: str):
     """(datetime KST 또는 date, 종일 여부)"""
     value = value.strip()
-    if "VALUE=DATE" in params.upper() or re.fullmatch(r"\d{8}", value):
+    if re.search(r"VALUE=DATE(?!-)", params.upper()) or re.fullmatch(r"\d{8}", value):
         return datetime.strptime(value[:8], "%Y%m%d").date(), True
     m = re.fullmatch(r"(\d{8}T\d{6})(Z?)", value)
     if not m:
@@ -92,9 +92,17 @@ def _parse_dt(params: str, value: str):
 
 
 def parse_events(ics_text: str) -> list[dict]:
-    events, cur = [], None
+    if "BEGIN:VCALENDAR" not in ics_text:
+        raise CalendarError("캘린더 형식(iCal)이 아니에요. 주소를 다시 확인해 주세요.")
+    events, cur, alarm = [], None, False
     for line in _unfold(ics_text):
-        if line == "BEGIN:VEVENT":
+        if line == "BEGIN:VALARM":
+            alarm = True
+        elif line == "END:VALARM":
+            alarm = False
+        elif alarm:
+            continue
+        elif line == "BEGIN:VEVENT":
             cur = {}
         elif line == "END:VEVENT":
             if cur is not None:
@@ -141,7 +149,10 @@ def format_events(events: list[dict], from_date: date, to_date: date) -> str:
             rows.append(f"{sd.isoformat()} 종일 | {title} | {loc}" + (f" | {', '.join(flags)}" if flags else ""))
             continue
         en = e.get("DTEND", (None, False))[0]
-        end = en.strftime("%H:%M") if isinstance(en, datetime) else "?"
+        if isinstance(en, datetime):
+            end = en.strftime("%H:%M") if en.date() == s.date() else en.strftime("%m-%d %H:%M")
+        else:
+            end = "?"
         rows.append(f"{s.strftime('%Y-%m-%d %H:%M')}~{end} | {title} | {loc}" + (f" | {', '.join(flags)}" if flags else ""))
     if not rows:
         return f"{from_date.isoformat()}~{to_date.isoformat()} 사이에 일정이 없어요."
